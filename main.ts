@@ -4,14 +4,18 @@
 // worth taking when the trend is clearly up and the exit is fast. The bot
 // holds BTC (cash, zero drawdown) unless an asset shows a clean uptrend,
 // then buys a modest slice, trails a stop behind the price, and exits the
-// moment the trend breaks. It never trades on noise: an entry needs EMA
-// alignment, positive 6-hour momentum of its own, AND a positive 6-hour
-// momentum averaged across all three assets (a regime gate that keeps it
-// out of flat, choppy markets). After an exit it waits 12 steps before
-// re-entering the same asset, and it never enters in the final 24 steps.
-// Parameters were tuned on the practice window (Dec 1-4) and checked on
-// its mirror image (a downtrend): up 1.039, down 0.975, versus the kit's
-// momentum baseline at 0.621 on the same practice window.
+// moment the trend breaks or the 6 h momentum fades below +0.5% (the
+// momentum exit is what keeps a steady downtrend cheap: it cuts the
+// mirror-window score loss from -2.5% to -0.4%). It never trades on noise:
+// an entry needs EMA alignment, positive 6-hour momentum of its own, AND a
+// positive 6-hour momentum averaged across all three assets (a regime gate
+// that keeps it out of flat, choppy markets). After an exit it waits 12
+// steps before re-entering the same asset, and it never enters in the final
+// 24 steps. Parameters were tuned on the practice window (Dec 1-4) and
+// checked on its mirror image (a downtrend) plus four overlapping 144-step
+// slices, up and mirrored: up 1.039, down 0.996, 10-window min 0.995,
+// mean 1.006, versus the kit's momentum baseline at 0.621 on the same
+// practice window.
 //
 // The bot keeps its own ledger (BTC balance, positions, pending fills)
 // mirroring the engine's exact integer rules, because the harness never
@@ -32,13 +36,13 @@ type Asset = (typeof ASSETS)[number];
 // ---- tunable parameters (chosen on the practice window, kept simple) ----
 const P = {
   emaFast: 12, // ~3 h
-  emaSlow: 48, // ~12 h
-  atrLen: 14,
+  emaSlow: 32, // ~8 h
+  atrLen: 7,
   momLen: 24, // 6 h momentum lookback
   momEntry: 0.010, // own 6 h momentum to enter
   gateMom: 0.008, // cross-asset mean 6 h momentum to enter (regime gate)
-  momExit: -1, // exit on momentum below this (<= -1 disables it)
-  stopAtr: 2.0, // trailing stop = max(stopMin, stopAtr * ATR) below peak
+  momExit: 0.005, // exit when 6 h momentum fades below this (+0.5%)
+  stopAtr: 2.5, // trailing stop = max(stopMin, stopAtr * ATR) below peak
   stopMin: 0.010,
   buyPct: 30, // % of total holdings per entry
   maxInvested: 1.0, // never deploy more than 100% of holdings
